@@ -34,6 +34,20 @@ export default function FilterScreen() {
   const [budget, setBudget] = useState(10000);
   const [region, setRegion] = useState('');
 
+  // Input buffers (permit free typing while keeping slider in sync)
+  const [daysInput, setDaysInput] = useState('3');
+  const [budgetInput, setBudgetInput] = useState('10000');
+
+  // Ranges and helpers
+  const DAYS_MIN = 1;
+  const DAYS_MAX = 14;
+  const BUDGET_MIN = 2000;
+  const BUDGET_MAX = 50000;
+  const BUDGET_STEP = 1000;
+
+  const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
+  const toStep = (val, step) => Math.round(val / step) * step;
+
   // Dynamic SEO content
   const pageTitle = category 
     ? `Best ${category} Trips in India | TripPlanner` 
@@ -43,7 +57,73 @@ export default function FilterScreen() {
     ? `Find customized ${category} vacation packages by budget & duration. Explore ${TOP_STATES.map(s => s.name).join(', ')}`
     : "Discover personalized travel recommendations across India's top destinations";
 
+  // Days handlers
+  const handleDaysSlider = (e) => {
+    const n = Number(e.target.value);
+    setDays(n);
+    setDaysInput(String(n));
+  };
+
+  const handleDaysInputChange = (e) => {
+    const val = e.target.value;
+    setDaysInput(val);
+    const n = Number(val);
+    if (!Number.isNaN(n)) {
+      setDays(clamp(n, DAYS_MIN, DAYS_MAX));
+    }
+  };
+
+  const handleDaysInputBlur = () => {
+    const n = Number(daysInput);
+    if (Number.isNaN(n) || daysInput === '') {
+      setDays(DAYS_MIN);
+      setDaysInput(String(DAYS_MIN));
+      return;
+    }
+    const clamped = clamp(n, DAYS_MIN, DAYS_MAX);
+    setDays(clamped);
+    setDaysInput(String(clamped));
+  };
+
+  // Budget handlers
+  const handleBudgetSlider = (e) => {
+    const n = Number(e.target.value);
+    setBudget(n);
+    setBudgetInput(String(n));
+  };
+
+  const handleBudgetInputChange = (e) => {
+    const val = e.target.value;
+    setBudgetInput(val);
+    const n = Number(val);
+    if (!Number.isNaN(n)) {
+      setBudget(clamp(n, BUDGET_MIN, BUDGET_MAX));
+    }
+  };
+
+  const handleBudgetInputBlur = () => {
+    const n = Number(budgetInput);
+    if (Number.isNaN(n) || budgetInput === '') {
+      setBudget(BUDGET_MIN);
+      setBudgetInput(String(BUDGET_MIN));
+      return;
+    }
+    const clamped = clamp(n, BUDGET_MIN, BUDGET_MAX);
+    const stepped = toStep(clamped, BUDGET_STEP);
+    setBudget(stepped);
+    setBudgetInput(String(stepped));
+  };
+
   const handleFindTrips = () => {
+    // Send selection to backend (fire-and-forget)
+    try {
+      fetch('/api/filter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, days, budget, region }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {}
     navigate(`/results?category=${category}&days=${days}&budget=${budget}&region=${region}`);
   };
 
@@ -86,41 +166,77 @@ export default function FilterScreen() {
                 <label htmlFor="days-range" className="block text-sm font-medium text-gray-700 mb-1">
                   Trip Duration: {days} {days === 1 ? 'day' : 'days'}
                 </label>
-                <input
-                  id="days-range"
-                  type="range"
-                  min="1"
-                  max="14"
-                  value={days}
-                  onChange={(e) => setDays(e.target.value)}
-                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                  aria-labelledby="days-range-label"
-                />
+                <div className="flex items-center gap-3">
+                  <input
+                    id="days-range"
+                    type="range"
+                    min={DAYS_MIN}
+                    max={DAYS_MAX}
+                    value={days}
+                    onChange={handleDaysSlider}
+                    className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                    aria-labelledby="days-range-label"
+                  />
+                  <div className="w-24">
+                    <label htmlFor="days-input" className="sr-only">Days</label>
+                    <input
+                      id="days-input"
+                      type="number"
+                      inputMode="numeric"
+                      min={DAYS_MIN}
+                      max={DAYS_MAX}
+                      value={daysInput}
+                      onChange={handleDaysInputChange}
+                      onBlur={handleDaysInputBlur}
+                      className="w-full p-2 border border-gray-300 rounded-md text-sm"
+                      aria-label="Enter number of days"
+                    />
+                  </div>
+                </div>
                 <div id="days-range-label" className="flex justify-between text-xs text-gray-500 mt-1">
-                  <span>1 day</span>
-                  <span>2 weeks</span>
+                  <span>{DAYS_MIN} day</span>
+                  <span>{DAYS_MAX} days</span>
                 </div>
               </div>
 
               {/* Budget Input */}
               <div>
                 <label htmlFor="budget-range" className="block text-sm font-medium text-gray-700 mb-1">
-                  Budget: ₹{budget.toLocaleString()}
+                  Budget: ₹{Number(budget).toLocaleString()}
                 </label>
-                <input
-                  id="budget-range"
-                  type="range"
-                  min="2000"
-                  max="50000"
-                  step="1000"
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                  aria-labelledby="budget-range-label"
-                />
+                <div className="flex items-center gap-3">
+                  <input
+                    id="budget-range"
+                    type="range"
+                    min={BUDGET_MIN}
+                    max={BUDGET_MAX}
+                    step={BUDGET_STEP}
+                    value={budget}
+                    onChange={handleBudgetSlider}
+                    className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                    aria-labelledby="budget-range-label"
+                  />
+                  <div className="w-32 relative">
+                    <label htmlFor="budget-input" className="sr-only">Budget</label>
+                    <div className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-500 text-sm">₹</div>
+                    <input
+                      id="budget-input"
+                      type="number"
+                      inputMode="numeric"
+                      min={BUDGET_MIN}
+                      max={BUDGET_MAX}
+                      step={BUDGET_STEP}
+                      value={budgetInput}
+                      onChange={handleBudgetInputChange}
+                      onBlur={handleBudgetInputBlur}
+                      className="w-full pl-5 p-2 border border-gray-300 rounded-md text-sm"
+                      aria-label="Enter budget in rupees"
+                    />
+                  </div>
+                </div>
                 <div id="budget-range-label" className="flex justify-between text-xs text-gray-500 mt-1">
-                  <span>₹2K</span>
-                  <span>₹50K</span>
+                  <span>₹{BUDGET_MIN / 1000}K</span>
+                  <span>₹{BUDGET_MAX / 1000}K</span>
                 </div>
               </div>
 

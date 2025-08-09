@@ -33,6 +33,16 @@ export default function RateChecker() {
   const navigate = useNavigate();
 
   const handleCategorySelect = (category) => {
+      // Fire and forget log to backend
+    try {
+      fetch('/api/entry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {}
+
     navigate(`/filter?category=${category}`);
   };
 

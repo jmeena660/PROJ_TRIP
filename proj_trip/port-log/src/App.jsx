@@ -7,7 +7,7 @@ function App() {
     <BrowserRouter>
       <div className="min-h-screen bg-gray-100"> 
         <Routes>
-          <Route path="/" element={<LandingPage/>} />
+          <Route path="/" element={<FilterScreen/>} />
         </Routes>
       </div>
     </BrowserRouter>
